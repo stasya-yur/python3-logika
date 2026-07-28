@@ -4,11 +4,9 @@
 {% block body %}
 
 <h2 class="mb-4">Це мій блог</h2>
-
 {% if session.AUTH %}
   <a href="/user/edit">Редагувати</a>
 {% endif %}
-
 <div сlass="card text-center">
     <a href="/about" class="text-decoration-none text-dark">
         <div class="card-body">
@@ -28,5 +26,6 @@
     У категоріях Gamedev та WEB зібрані мої досягнення та практичні результати.<br>
     Оберіть категорію або перегляньте останні пости.
 </p>
+{% include "post_list.html" %}
 
 {% endblock %}

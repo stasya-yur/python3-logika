@@ -214,7 +214,17 @@ def update_user(data):
         data
     )
     close_db()
-
+def get_last_posts(limit):
+    open_db()
+    cursor.execute(
+'''
+        SELECT * FROM posts
+        ORDER BY datetime DESC
+        LIMIT ?
+    ''', [limit])
+    posts = cursor.fetchall()
+    close_db()
+    return posts
 if __name__ == "__main__":
     create_tables()
     clear_tables()

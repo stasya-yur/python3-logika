@@ -3,13 +3,29 @@
 
 <h2>{{ user.name }}</h2>
 
-<img class="avatar-big" src="{{ url_for('static', filename='images/' + user.image) }}" alt="Фото">
+{% if session.AUTH %}
+  <div class="ms-3 mb-3">
+    <a href="/user/edit">Редагувати</a>
+  </div>
+{%endif%}
+<div class="row">
+    <div class="col-lg-4">
+        <img
+            class="avatar-big img-thumbnail"
+            src="{{ url_for('static', filename='images/' + user.image) }}"
+            alt="Фото"
+        >
+    </div>
 
-<p>
-    <b>{{ user.description_short }}</b>
-</p>
-<p>
-    {{ user.description }}
-</p>
+    <div class="col-lg-8">
+        <p>
+            <b>{{ user.description_short }}</b>
+        </p>
+
+        <p>
+            {{ user.description }}
+        </p>
+    </div>
+</div>
 
 {% endblock %}

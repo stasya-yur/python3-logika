@@ -10,8 +10,8 @@ app = Flask(__name__)
 @app.route('/index')
 def index():
     user = get_user()
-
-    return render_template('index.html', user=user)
+    posts = get_last_posts(4)
+    return render_template('index.html', user=user, posts=posts)
 
 
 @app.route('/about')
@@ -98,8 +98,8 @@ def auth():
         if request.form['password'] == '':
             errors.append('Поле Пароль не може бути порожнім!')
         else:
-            #if not check_password_hash(user['password'], request.form['password']):
-            if user['password'] != request.form['password']:
+            if not check_password_hash(user['password'], request.form['password']):
+            #if user['password'] != request.form['password']:
                 errors.append('Пароль невірний!')
 
         if not errors:
