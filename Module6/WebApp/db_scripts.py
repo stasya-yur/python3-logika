@@ -146,19 +146,19 @@ def get_category_by_name(category_name):
     return category
 
 # Додати новий пост
-def add_post(category_id, text, datetime=None):
+def add_post(category_id, text, title, image, datetime=None):
     open_db()
 
     if datetime is None:
         execute('''
-            INSERT INTO posts (category_id, text)
-            VALUES (?, ?)
-        ''', [category_id, text])
+            INSERT INTO posts (category_id, text, title, image)
+            VALUES (?, ?, ?, ?)
+        ''', [category_id, text, title, image])
     else:
         execute('''
-            INSERT INTO posts (category_id, text, datetime)
-            VALUES (?, ?, ?)
-        ''', [category_id, text, datetime])
+            INSERT INTO posts (category_id, text, title, image, datetime)
+            VALUES (?, ?, ?, ?, ?)
+        ''', [category_id, text, title, image, datetime])
 
     close_db()
 

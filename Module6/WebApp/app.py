@@ -20,11 +20,21 @@ def about():
 
     return render_template('about.html', user=user)
 
-@app.route('/post/category/<category_name>')
+@app.route('/post/category/<category_name>', methods=['POST', 'GET'])
 def post_category(category_name):
     category = get_category_by_name(category_name)
     if not category:
         abort(404)
+
+    if request.method == 'POST':
+        # Додавання зображення, якщо користувач його завантажив в форму
+        filename = None
+        if request.files['image'].filename != '':
+            image = request.files['image']
+            image.save(f"{PATH_UPLOADS}{image.filename}")
+            filename = image.filename
+
+        add_post(category['category_id'], request.form['post'], request.form['title'], filename)
 
     posts =  get_posts(category['category_id'])
 

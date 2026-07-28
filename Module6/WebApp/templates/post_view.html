@@ -16,6 +16,10 @@
                 </div>
             {% endif %}
 
+            {% if post['image'] %}
+                <img src="/static/uploads/{{post['image']}}" class="img-thumbnail post-image-big d-block" alt="...">
+            {% endif %}
+
             <h1 class="card-title h3 mb-4">Пост</h1>
 
             <div class="card-text fs-5">

@@ -10,6 +10,15 @@ font-family: "Inter", sans-serif;
     width: 350px;
 } 
 
+.post-image-small {
+    width: 120px;
+}
+
+.post-image-big {
+    width: 350px;
+}
+
+
 .banner {
     height: 500px;
     width: 100%;
