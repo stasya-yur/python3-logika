@@ -1,4 +1,4 @@
-#:set color_cosmos 0.1, 0, 0.1, 1
+#:set color_cosmos 0.2, 0, 0.1, 1
 
 
 <MainScreen>:
@@ -8,7 +8,7 @@
         spacing: '30dp'
         MDIconButton:
             icon: "cog"
-            pos_hint: {'right': 1}
+            pos_hint: {'right': 1, "top": 1}
             icon_size: '50dp'
         Image:
             source: 'assets/images/rocket.png'
@@ -24,7 +24,6 @@
 
 <Ship>:
     size_hint: None, None
-    # Для відлагодження (щоб бачити хітбокси) розкоментувати
     # canvas.before:
     #     Color:
     #         rgba: 1, 0, 0, 1
@@ -32,14 +31,13 @@
     #         size: self.size
     #         pos: self.pos
 
-<PlayerShip@Ship>:
+<PlayerShip>:
     source: 'assets/images/rocket.png'
     size: dp(100), dp(243)
 
 
 <EnemyShip@Ship>:
     source: 'assets/images/ufo.png'
-
 
 <GameScreen>:
     MDFloatLayout:
@@ -90,3 +88,28 @@
     size_hint: None, None
     size: 20, 20
     md_bg_color: app.theme_cls.primary_color
+
+<GameOverScreen>:
+    MDBoxLayout:
+        orientation: 'vertical'
+        padding: '80dp'
+        spacing: '10dp'
+        MDLabel:
+            text: "GAME OVER"
+            font_size: '50sp'
+            color: app.theme_cls.accent_color
+            align: 'center'
+        MDIcon:
+            icon: "skull"
+            font_size: '220sp'
+            size_hint: None, None
+            pos_hint: {'center_x': 0.5}
+            color: app.theme_cls.accent_color
+        Widget:
+            size_hint_y: 0
+        MDRectangleFlatButton:
+            text: "MENU"
+            font_size: '60sp'
+            pos_hint: {'center_x': 0.5}
+            on_press:
+                root.manager.current = 'main'

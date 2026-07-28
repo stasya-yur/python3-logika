@@ -3,7 +3,7 @@ from kivymd.uix.widget import MDWidget #
 from kivymd.uix.screenmanager import MDScreenManager
 from kivymd.uix.screen import MDScreen
 from kivy.clock import Clock #
-from kivy.metrics import sp, dp #
+from kivy.metrics import sp,dp #
 from kivy.core.window import Window
 from kivy import platform
 from kivy.uix.image import Image
@@ -12,23 +12,19 @@ from kivymd.uix.button import MDFlatButton
 from kivymd.uix.dialog import MDDialog
 from kivy.core.window import Keyboard
 
-
-class MainScreen(MDScreen):
-    ...
-
-
 FPS = 60
-
 BULLET_SPEED = dp(10)
 SHIP_SPEED = dp(5)
-
 DIR_UP = 1 #
 DIR_DOWN = -1 #
 
+SPAWN_ENEMY_TIME = 2 #на екрані одночасно завжди 2 вороги
+
 class Shot(MDWidget): #
-    def __init__(self, direction, **kwargs):
+    def __init__(self, direction, owner, **kwargs):
         super().__init__(**kwargs)
         self.direction = direction
+        self.owner = owner  # додаємо хто стріляв (гравець або ворог)
 
 
 class Ship(Image): #
@@ -43,7 +39,7 @@ class Ship(Image): #
         self.pos[0] += SHIP_SPEED
 
     def shot(self):
-        shot = Shot(self.direction)
+        shot = Shot(self.direction, owner=self) #
         shot.center_x = self.center_x
         shot.y = self.top if self.direction == DIR_UP else self.y - shot.height
         self.parent.parent.parent.parent.bullets.append(shot)
@@ -59,10 +55,10 @@ class PlayerShip(Ship): #
 
     def update(self, keys):
         for key in keys:
-            if keys[key] == True:
-                if key == 'left' and self.center_x > 0:
+            if keys[key]: #
+                if key == 'left' and self.x > 0:# для того, щоб ракета не полетіла за межі екрану
                     self.moveLeft()
-                if key == 'right' and self.center_x < Window.width:
+                if key == 'right' and self.right < Window.width:# теж саме
                     self.moveRight()
                 if key == 'shot':
                     self.shot()
@@ -70,27 +66,31 @@ class PlayerShip(Ship): #
 
 
 class EnemyShip(Ship): #
-    def __init__(self, *args, **kwargs):
+    def __init__(self, **kwargs):
         super().__init__(direction=DIR_DOWN, **kwargs)
         self.frame = 0
 
     def update(self):
         super().update()
-        self.pos[1] -= dp(3)
+        self.y -= dp(3) # ворог рухається вниз
+
+        self.frame += 1
         if self.frame % 100 == 0:
             self.shot()
-        self.frame += 1
 
 
 class GameScreen(MDScreen): #
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-
         self.eventkeys = {}
-        self.ship = self.ids.ship
+        self.ship = None
         self.enemyShips = []
         self.bullets = []
         self.pauseMenu = None
+
+        # Для спавну ворожих кораблів
+        self.spawn_delay = SPAWN_ENEMY_TIME
+        self.time_last_spawn = 0
 
         # Керування з клавіатури під час тестування з комп'ютера
         Window.bind(on_key_down=self._on_key_down)
@@ -98,30 +98,82 @@ class GameScreen(MDScreen): #
 
     def on_enter(self, *args):
         self.updateEvent = Clock.schedule_interval(self.update, 1 / FPS)
-
-        ship = EnemyShip()
-        ship.pos = (randint(0, int(Window.size[0] - ship.size[0])), Window.size[1])
-        self.enemyShips.append(ship)
-        self.ids.front.add_widget(ship)
-
+        # головний корабель
+        self.ship = self.ids.ship #
         return super().on_enter(*args)
+
+    def spawn_enemy(self):  #
+        enemy = EnemyShip()
+        enemy.pos = (randint(0, int(Window.width - enemy.width)), Window.height)
+        self.enemyShips.append(enemy)
+        self.ids.front.add_widget(enemy)
 
     def update(self, dt):
         # Головний корабель
         self.ship.update(self.eventkeys)
-        # Логіка ворогів
-        for ship in self.enemyShips:
+
+        # вороги - спавн кожні [self.spawn_delay] секунд #
+        self.time_last_spawn += dt
+        if self.time_last_spawn >= self.spawn_delay:
+            self.spawn_enemy()
+            self.time_last_spawn = 0
+
+        # вороги - рух  #
+        for ship in self.enemyShips[:]:
             ship.update()
-        # Керування кулями
+            if ship.top < 0:
+                self.enemyShips.remove(ship)
+                self.ids.front.remove_widget(ship)
+            # колізія з гравцем
+            if ship.collide_widget(self.ship):
+                self.game_over()
+
+        # кулі
         self.manage_bullets()
-    # Рух всіх куль гри
+
     def manage_bullets(self):
         for bullet in self.bullets[:]:
             bullet.y += BULLET_SPEED * bullet.direction
-            # Видалення куль при виході за рамки вікна
-            if bullet.y > Window.height or bullet.top < 0:
+            # Перевірка колізії  #
+            self.check_collisions(bullet)
+            # Перевірка виходу за рамки вікна
+            if bullet.top < 0 or bullet.y > Window.height:
                 self.ids.front.remove_widget(bullet)
                 self.bullets.remove(bullet)
+
+    def check_collisions(self, bullet):
+        if bullet.owner == self.ship:
+            # перевіряємо потрапляння у ворога
+            for enemy in self.enemyShips[:]:
+                if bullet.collide_widget(enemy):
+                    self.enemyShips.remove(enemy)
+                    self.ids.front.remove_widget(enemy)
+
+                    self.remove_bullet(bullet)
+                    break
+        else:
+            # перевіряємо потрапляння у гравця
+            if bullet.collide_widget(self.ship):
+                self.game_over()
+                self.remove_bullet(bullet)
+
+    def remove_bullet(self, bullet):
+        if bullet in self.bullets:
+            self.bullets.remove(bullet)
+            self.ids.front.remove_widget(bullet)
+
+    def game_over(self):
+        self.updateEvent.cancel()
+        # Видалення ворогів
+        for enemy in self.enemyShips[:]:
+            self.enemyShips.remove(enemy)
+            self.ids.front.remove_widget(enemy)
+        # Видалення куль
+        for bullet in self.bullets[:]:
+            self.ids.front.remove_widget(bullet)
+            self.bullets.remove(bullet)
+
+        self.manager.current = 'game_over'
 
     def pressKey(self, key):
         self.eventkeys[key] = True
@@ -157,13 +209,19 @@ class GameScreen(MDScreen): #
     # Керування з клавіатури під час тестування з комп'ютера
     def _on_key_down(self, window, keycode, *args, **kwargs):
         key = key if (key := Keyboard.keycode_to_string(window, keycode)) != 'spacebar' else 'shot'
-
         self.eventkeys[key] = True
 
     def _on_key_up(self, window, keycode, *args, **kwargs):
         key = key if (key := Keyboard.keycode_to_string(window, keycode)) != 'spacebar' else 'shot'
-
         self.eventkeys[key] = False
+
+
+class GameOverScreen(MDScreen):
+    pass
+
+
+class MainScreen(MDScreen):
+    pass
 
 
 class ShooterApp(MDApp):
@@ -175,6 +233,7 @@ class ShooterApp(MDApp):
 
         self.sm.add_widget(MainScreen(name='main'))
         self.sm.add_widget(GameScreen(name='game'))
+        self.sm.add_widget(GameOverScreen(name='game_over'))
 
         return self.sm
 
