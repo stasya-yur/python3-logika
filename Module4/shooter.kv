@@ -55,14 +55,29 @@
         MDFloatLayout:
             id: interface
             MDBoxLayout:
-                spacing: dp(20)
+                spacing: dp(50)
                 padding: dp(20)
-                Widget:
+                pos_hint: {"top": 1}
+                size_hint_y: None
+                height: dp(50)
+                MDIcon:
+                    icon: "heart"
+                    font_size: '60sp'
+                    size_hint: None, None
+                    pos_hint: {"top": 1}
+                    color: 1, 0, 0, 1
+                MDProgressBar:
+                    id: hp_status
+                    value:  (ship.hp / ship.max_hp) * 100
+                    height: '50dp'
+                    size_hint_y: None
+                    pos_hint: {"top": 1}
+                    color: app.theme_cls.accent_color
                 MDFloatingActionButton:
                     icon: "pause"
                     pos_hint: {'top': 1}
                     on_press: root.show_menu()
-                Widget:
+
             MDBoxLayout:
                 spacing: dp(20)
                 padding: dp(20)
@@ -87,18 +102,18 @@
 <Shot>:
     size_hint: None, None
     size: 20, 20
-    md_bg_color: app.theme_cls.primary_color
+    md_bg_color: app.theme_cls.accent_color
 
 <GameOverScreen>:
     MDBoxLayout:
         orientation: 'vertical'
-        padding: '80dp'
-        spacing: '10dp'
+        padding: '50dp'
+        spacing: '30dp'
         MDLabel:
             text: "GAME OVER"
             font_size: '50sp'
             color: app.theme_cls.accent_color
-            align: 'center'
+            halign: 'center'
         MDIcon:
             icon: "skull"
             font_size: '220sp'
@@ -106,7 +121,7 @@
             pos_hint: {'center_x': 0.5}
             color: app.theme_cls.accent_color
         Widget:
-            size_hint_y: 0
+            size_hint_y: 0.5
         MDRectangleFlatButton:
             text: "MENU"
             font_size: '60sp'

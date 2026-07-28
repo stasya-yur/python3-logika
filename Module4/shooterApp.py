@@ -11,6 +11,9 @@ from random import randint
 from kivymd.uix.button import MDFlatButton
 from kivymd.uix.dialog import MDDialog
 from kivy.core.window import Keyboard
+from kivy.properties import NumericProperty
+from kivymd.uix.floatlayout import MDFloatLayout
+from kivymd.uix.fitimage import FitImage
 
 FPS = 60
 BULLET_SPEED = dp(10)
@@ -20,6 +23,13 @@ DIR_DOWN = -1 #
 
 SPAWN_ENEMY_TIME = 2 #на екрані одночасно завжди 2 вороги
 
+HP_DEF = 10 # скільки життів у гравця
+
+FIRE_RATE_MIN = 0.5 # перезараядка
+FIRE_RATE_MEDIUM = 2 #
+FIRE_RATE_DEF = FIRE_RATE_MIN #
+
+
 class Shot(MDWidget): #
     def __init__(self, direction, owner, **kwargs):
         super().__init__(**kwargs)
@@ -28,9 +38,16 @@ class Shot(MDWidget): #
 
 
 class Ship(Image): #
-    def __init__(self, direction=DIR_UP, **kwargs):
+    hp = NumericProperty()
+    max_hp = NumericProperty()
+
+    def __init__(self, direction=DIR_UP, hp=HP_DEF, fire_rate=FIRE_RATE_MEDIUM, **kwargs): #
         super().__init__(**kwargs)
         self.direction = direction
+        self.hp = self.max_hp = hp #
+        # Швидкострільність
+        self.fire_rate = fire_rate #
+        self._last_shot = self.fire_rate #
 
     def moveLeft(self):
         self.pos[0] -= SHIP_SPEED
@@ -45,41 +62,60 @@ class Ship(Image): #
         self.parent.parent.parent.parent.bullets.append(shot)
         self.parent.add_widget(shot)
 
-    def update(self):
-        pass
+        self._last_shot = 0
+
+    def update(self, dt):
+        self._last_shot += dt
 
 
 class PlayerShip(Ship): #
     def __init__(self, **kwargs):
-        super().__init__(direction=DIR_UP, **kwargs)
+        super().__init__(direction=DIR_UP, fire_rate=FIRE_RATE_MIN, **kwargs)
 
-    def update(self, keys):
+    def update(self, dt, keys):
+        super().update(dt)
+
         for key in keys:
             if keys[key]: #
-                if key == 'left' and self.x > 0:# для того, щоб ракета не полетіла за межі екрану
+                if key == 'left' and self.center_x > 0:
                     self.moveLeft()
-                if key == 'right' and self.right < Window.width:# теж саме
+                if key == 'right' and self.center_x < Window.width:
                     self.moveRight()
                 if key == 'shot':
-                    self.shot()
+                    if self._last_shot >= self.fire_rate:
+                        self.shot()
                     keys[key] = False
 
 
 class EnemyShip(Ship): #
     def __init__(self, **kwargs):
-        super().__init__(direction=DIR_DOWN, **kwargs)
-        self.frame = 0
+        super().__init__(direction=DIR_DOWN, hp=1, **kwargs)
 
-    def update(self):
-        super().update()
-        self.y -= dp(3) # ворог рухається вниз
+    def update(self, dt): #
+        super().update(dt) #виклик функції суперкласу
 
-        self.frame += 1
-        if self.frame % 100 == 0:
-            self.shot()
+        self.y -= dp(3) #
+
+        if self._last_shot >= self.fire_rate: #
+            self.shot() #
 
 
-class GameScreen(MDScreen): #
+# Фон з прокруткою для створення паралакс-ефекту ###
+class MoveBackground(MDFloatLayout):
+    def __init__(self, source, speed=dp(1), scale=1, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.speed = speed
+        self.add_widget(FitImage(source=source, size_hint_y=scale))
+        self.add_widget(FitImage(source=source, size_hint_y=scale, pos=(0, Window.size[1] * scale)))
+
+    def move(self):
+        for img in self.children:
+            img.pos[1] -= self.speed
+            if img.top <= 0:
+                img.pos[1] = img.size[1]
+
+
+class GameScreen(MDScreen):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.eventkeys = {}
@@ -92,6 +128,13 @@ class GameScreen(MDScreen): #
         self.spawn_delay = SPAWN_ENEMY_TIME
         self.time_last_spawn = 0
 
+        # Додавання на задній план картинок з прокруткою
+        self.backBack = MoveBackground(source='assets/images/cosmos.jpg', speed=0.2) #
+        self.backFront = MoveBackground(source='assets/images/planets.png', speed=1, scale=3) #
+
+        self.ids.back.add_widget(self.backBack) #
+        self.ids.back.add_widget(self.backFront) #
+
         # Керування з клавіатури під час тестування з комп'ютера
         Window.bind(on_key_down=self._on_key_down)
         Window.bind(on_key_up=self._on_key_up)
@@ -100,9 +143,10 @@ class GameScreen(MDScreen): #
         self.updateEvent = Clock.schedule_interval(self.update, 1 / FPS)
         # головний корабель
         self.ship = self.ids.ship #
+        self.ship.hp = self.ship.max_hp
         return super().on_enter(*args)
 
-    def spawn_enemy(self):  #
+    def spawn_enemy(self):
         enemy = EnemyShip()
         enemy.pos = (randint(0, int(Window.width - enemy.width)), Window.height)
         self.enemyShips.append(enemy)
@@ -110,9 +154,9 @@ class GameScreen(MDScreen): #
 
     def update(self, dt):
         # Головний корабель
-        self.ship.update(self.eventkeys)
+        self.ship.update(dt, self.eventkeys)
 
-        # вороги - спавн кожні [self.spawn_delay] секунд #
+        # вороги - спавн кожні [self.spawn_delay] секунд
         self.time_last_spawn += dt
         if self.time_last_spawn >= self.spawn_delay:
             self.spawn_enemy()
@@ -120,7 +164,7 @@ class GameScreen(MDScreen): #
 
         # вороги - рух  #
         for ship in self.enemyShips[:]:
-            ship.update()
+            ship.update(dt)
             if ship.top < 0:
                 self.enemyShips.remove(ship)
                 self.ids.front.remove_widget(ship)
@@ -131,6 +175,10 @@ class GameScreen(MDScreen): #
         # кулі
         self.manage_bullets()
 
+        # Прокрутка фону
+        self.backBack.move()#
+        self.backFront.move()#
+
     def manage_bullets(self):
         for bullet in self.bullets[:]:
             bullet.y += BULLET_SPEED * bullet.direction
@@ -138,23 +186,28 @@ class GameScreen(MDScreen): #
             self.check_collisions(bullet)
             # Перевірка виходу за рамки вікна
             if bullet.top < 0 or bullet.y > Window.height:
-                self.ids.front.remove_widget(bullet)
-                self.bullets.remove(bullet)
+                self.remove_bullet(bullet)
 
     def check_collisions(self, bullet):
         if bullet.owner == self.ship:
             # перевіряємо потрапляння у ворога
             for enemy in self.enemyShips[:]:
                 if bullet.collide_widget(enemy):
-                    self.enemyShips.remove(enemy)
-                    self.ids.front.remove_widget(enemy)
+                    enemy.hp -= 1
+                    if enemy.hp <= 0:
+                        self.enemyShips.remove(enemy)
+                        self.ids.front.remove_widget(enemy)
 
                     self.remove_bullet(bullet)
                     break
         else:
             # перевіряємо потрапляння у гравця
             if bullet.collide_widget(self.ship):
-                self.game_over()
+                self.ship.hp -= 1
+                print(self.ship.hp)
+
+                if self.ship.hp <= 0:
+                    self.game_over()
                 self.remove_bullet(bullet)
 
     def remove_bullet(self, bullet):
