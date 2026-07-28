@@ -58,12 +58,30 @@
         spacing: "20dp"
 
         Label:
-            text: "Game Screen"
-            font_size: "40sp"
+            id: click_label
+            text: "Clicks: 0"
+            font_size: "30sp"
+            size_hint_y: None
+            height: "50dp"
 
         ButtonMenu:
             text: "Back to Menu"
+            size_hint_y: None
+            height: "70dp"
             on_press: root.go_menu()
+    Fish:
+        id: fish
+        size_hint: None, None
+        size: 250, 250
+        pos_hint: {"center_x": 0.5, "center_y": 0.5}
+
+    Label:
+        id: level_complete
+        text: "LEVEL COMPLETE!"
+        font_size: "40sp"
+        color: 1, 1, 0, root.ids.level_complete.opacity
+        pos_hint: {"center_x": 0.5, "center_y": 0.5}
+        opacity: 0
 
 
 <SettingsScreen>:
