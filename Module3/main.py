@@ -9,21 +9,35 @@ from kivy.uix.image import Image
 from kivy import platform
 from kivy.properties import NumericProperty
 from kivy.clock import Clock
+from kivy.core.audio import SoundLoader
 
-# === КЛАСИ ДЛЯ ЕКРАНІВ ===
+# Завантажуємо звуки
+click_music = SoundLoader.load('assets/audios/bubble01.mp3')  # Звук при кліку
+defeat_music = SoundLoader.load('assets/audios/fish_def.ogg')  # Звук поразки риби
+level_complete_sound = SoundLoader.load('assets/audios/level_complete.ogg')  # Звук завершення рівня
+background_sound = SoundLoader.load('assets/audios/Black_Swan_part.mp3')  # Звук фону
+
+# Зменшення гучності
+level_complete_sound.volume = 0.5
+
+
 class MenuScreen(Screen):
     def __init__(self, **kw):
         super().__init__(**kw)
 
     def go_game(self, *args):
+        click_music.play()
         self.manager.current = "game"
         self.manager.transition.direction = "left"
 
     def go_settings(self, *args):
+        click_music.play()
         self.manager.current = "settings"
         self.manager.transition.direction = "up"
+
     # Вихід з програми
     def exit_app(self, *args):
+        click_music.play()
         app.stop()
 
 class SettingsScreen(Screen):
@@ -32,6 +46,7 @@ class SettingsScreen(Screen):
 
     # Повернення до меню
     def go_menu(self, *args):
+        click_music.play()
         self.manager.current = "menu"
         self.manager.transition.direction = "down"
 
@@ -73,6 +88,7 @@ class Fish(RotatedImage):
     # Перемогли рибу :)
     def defeated(self):
         self.interaction_block = True
+        defeat_music.play()
         # Анімація обертання
         anim = Animation(angle=self.angle + 360, d=1, t='in_cubic')
 
@@ -106,6 +122,7 @@ class Fish(RotatedImage):
             # Клік призвів до змеьшення hp риби
             if self.hp_current > 0:
                 # Запам'ятовуємо старі розмір і позицію для анімації зменьшення
+                click_music.play()
                 old_size = self.size.copy()
                 old_pos = self.pos.copy()
 
@@ -155,9 +172,11 @@ class GameScreen(Screen):
         self.ids.fish.new_fish()
 
     def level_complete(self, *args):
+        level_complete_sound.play()
         self.ids.level_complete.opacity = 1
 
     def go_home(self):
+        click_music.play()
         self.manager.current = "menu"
         self.manager.transition.direction = "right"
 
@@ -172,6 +191,8 @@ class ClickerApp(App):
 
     def build(self):
         sm = ScreenManager()
+        background_sound.play()
+        background_sound.loop = True
         sm.add_widget(MenuScreen(name="menu"))
         sm.add_widget(GameScreen(name="game"))
         sm.add_widget(SettingsScreen(name="settings"))
