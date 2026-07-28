@@ -2,7 +2,6 @@ from flask import Flask, redirect, url_for, request, render_template, abort
 from settings import *
 from db_scripts import *
 
-
 app = Flask(__name__)
 
 
@@ -26,20 +25,29 @@ def post_category(category_name):
     if not category:
         abort(404)
 
+    errors = []
     if request.method == 'POST':
-        # Додавання зображення, якщо користувач його завантажив в форму
-        filename = None
-        if request.files['image'].filename != '':
-            image = request.files['image']
-            image.save(f"{PATH_UPLOADS}{image.filename}")
-            filename = image.filename
+        title = request.form['title'].strip()
+        if title == '':
+            errors.append('Заголовок не може бути порожнім!')
+        elif len(title) > 100:
+            errors.append('Заголовок повинен містити не більше 100 символів!')
 
-        add_post(category['category_id'], request.form['post'], request.form['title'], filename)
+        # Помилок немає - зберігаємо пост
+        if len(errors) == 0:
+            filename = None
 
-    posts =  get_posts(category['category_id'])
+            # Перевіряємо чи є файл у запиті і чи він не порожній
+            if 'image' in request.files and request.files['image'].filename != '':
+                image = request.files['image']
+                image.save(f"{PATH_UPLOADS}{image.filename}")
+                filename = image.filename
 
-    return render_template('post_category.html', category=category, posts=posts)
+            add_post(category['category_id'], request.form['post'], request.form['title'], filename)
 
+    posts = get_posts(category['category_id'])
+
+    return render_template('post_category.html', category=category, posts=posts, errors=errors)
 
 @app.route('/post/view/<post_id>')
 def post_view(post_id):
@@ -51,6 +59,13 @@ def post_view(post_id):
     category = get_category(post['category_id'])
 
     return render_template('post_view.html', category=category, post=post)
+
+
+@app.route('/post/delete/<post_id>/<category_name>')
+def delete_post(post_id, category_name):
+    del_post(post_id)
+
+    return redirect(f'/post/category/{category_name}')
 
 
 app.config['SECRET_KEY'] = SECRET_KEY

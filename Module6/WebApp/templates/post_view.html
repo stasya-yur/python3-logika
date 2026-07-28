@@ -29,6 +29,8 @@
 
         <div class="card-footer text-muted">
             {{ post['datetime'] }}
+            | <a class="x-lg" href="/post/delete/{{post['post_id']}}/{{category['category_name']}}"
+                 onclick="return confirm('Видалити пост?')">Видалити</a>
         </div>
     </div>
 </section>

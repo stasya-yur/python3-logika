@@ -191,6 +191,11 @@ def show_posts(category_id):
         print('Дата публікації:', post['datetime'])
         print('-' * 50)
 
+def del_post(post_id):
+    open_db()
+    cursor.execute('''DELETE FROM posts WHERE post_id=(?)''', [post_id])
+    conn.commit()
+    close_db()
 
 if __name__ == "__main__":
     create_tables()
