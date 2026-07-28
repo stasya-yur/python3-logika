@@ -5,6 +5,10 @@
 
 <h2 class="mb-4">Це мій блог</h2>
 
+{% if session.AUTH %}
+  <a href="/user/edit">Редагувати</a>
+{% endif %}
+
 <div сlass="card text-center">
     <a href="/about" class="text-decoration-none text-dark">
         <div class="card-body">

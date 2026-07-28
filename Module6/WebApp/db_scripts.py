@@ -197,6 +197,24 @@ def del_post(post_id):
     conn.commit()
     close_db()
 
+
+def update_user(data):
+    open_db()
+    execute(
+        '''
+        UPDATE users 
+        SET login = :login, 
+            name = :name, 
+            description = :description, 
+            description_short = :description_short, 
+            password = :password,
+            image = :image
+        WHERE user_id = :id
+        ''',
+        data
+    )
+    close_db()
+
 if __name__ == "__main__":
     create_tables()
     clear_tables()
