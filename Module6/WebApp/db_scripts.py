@@ -92,6 +92,21 @@ def add_category(category_name):
     close_db()
 
 
+# Отримати один пост
+def get_post(post_id):
+    open_db()
+    cursor.execute(
+        '''
+        SELECT * FROM posts
+        WHERE post_id = ?
+        ''',
+        [post_id]
+    )
+    post = cursor.fetchone()
+    close_db()
+
+    return post
+
 # Отримати всі пости певної категорії
 def get_posts(category_id):
     open_db()
@@ -105,6 +120,30 @@ def get_posts(category_id):
     close_db()
     return posts
 
+
+# отримати категорію по id
+def get_category(category_id):
+    open_db()
+    cursor.execute(
+        '''SELECT * FROM categories WHERE category_id = ?''',
+        [category_id]
+    )
+    category = cursor.fetchone()
+    close_db()
+
+    return category
+
+# отримати категорію по її назві
+def get_category_by_name(category_name):
+    open_db()
+    cursor.execute(
+        '''SELECT * FROM categories WHERE category_name = ?''',
+        [category_name]
+    )
+    category = cursor.fetchone()
+    close_db()
+
+    return category
 
 # Додати новий пост
 def add_post(category_id, text, datetime=None):
@@ -123,6 +162,14 @@ def add_post(category_id, text, datetime=None):
 
     close_db()
 
+# Отримати всі дані користувача
+def get_user():
+    open_db()
+    cursor.execute('''SELECT * FROM users''')
+    user = cursor.fetchone()
+    close_db()
+
+    return user
 
 # Очистити таблиці для тестування
 def clear_tables():

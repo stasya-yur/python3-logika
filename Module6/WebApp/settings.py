@@ -7,3 +7,5 @@ PATH = os.path.dirname(__file__) + os.sep
 DB_NAME = 'blog.db'
 PATH_DB = PATH + DB_NAME
 
+# Секретний ключ
+SECRET_KEY = 'VeryStrongKey'
