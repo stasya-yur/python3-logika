@@ -12,6 +12,8 @@ const SPEED_ROTATE = 15
 var is_rotate = false
 var current_angle = 0
 
+var hp = 3
+
 func _physics_process(delta: float) -> void:
 	# Add the gravity.
 	if not is_on_floor():
@@ -44,3 +46,8 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, 0, SPEED)
 
 	move_and_slide()
+
+func damage(amount=1):
+	hp -= amount
+	if hp <= 0:
+		queue_free()
