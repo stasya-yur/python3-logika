@@ -14,10 +14,12 @@ from kivy.core.window import Keyboard
 from kivy.properties import NumericProperty
 from kivymd.uix.floatlayout import MDFloatLayout
 from kivymd.uix.fitimage import FitImage
+from particles import Particle
 
-FPS = 60
-BULLET_SPEED = dp(10)
-SHIP_SPEED = dp(5)
+FPS = 30
+BULLET_SPEED = dp(600)
+SHIP_SPEED = dp(300)
+SHIP_SPEED_FORWARD = dp(180)
 DIR_UP = 1 #
 DIR_DOWN = -1 #
 
@@ -48,12 +50,16 @@ class Ship(Image): #
         # Швидкострільність
         self.fire_rate = fire_rate #
         self._last_shot = self.fire_rate #
+        # Анімація
+        self.anim_delay = 1 / 30
+        self._lastAnim = self.anim_delay
+        self._currentAnim = 0
 
-    def moveLeft(self):
-        self.pos[0] -= SHIP_SPEED
+    def moveLeft(self, dt):
+        self.pos[0] -= SHIP_SPEED * dt
 
-    def moveRight(self):
-        self.pos[0] += SHIP_SPEED
+    def moveRight(self, dt):
+        self.pos[0] += SHIP_SPEED * dt
 
     def shot(self):
         shot = Shot(self.direction, owner=self) #
@@ -66,11 +72,18 @@ class Ship(Image): #
 
     def update(self, dt):
         self._last_shot += dt
+        self.animation(dt)
+
+    def animation(self, dt):
+        pass
 
 
 class PlayerShip(Ship): #
     def __init__(self, **kwargs):
         super().__init__(direction=DIR_UP, fire_rate=FIRE_RATE_MIN, **kwargs)
+
+    def on_kv_post(self, base_widget):
+        super().on_kv_post(base_widget)
 
     def update(self, dt, keys):
         super().update(dt)
@@ -78,26 +91,64 @@ class PlayerShip(Ship): #
         for key in keys:
             if keys[key]: #
                 if key == 'left' and self.center_x > 0:
-                    self.moveLeft()
+                    self.moveLeft(dt)
                 if key == 'right' and self.center_x < Window.width:
-                    self.moveRight()
+                    self.moveRight(dt)
                 if key == 'shot':
                     if self._last_shot >= self.fire_rate:
                         self.shot()
                     keys[key] = False
 
+    def animation(self, dt):
+        if self._lastAnim >= self.anim_delay:
+            p = Particle(
+                source="assets/images/particle_real.png",  # particle_real.png particle_simple.png particle_solid.png
+                width=dp(90 + randint(0, 50)),
+                height=dp(120),
+                center_x=dp(self.center_x + randint(-10, 10)),
+                y=dp(self.y + randint(-15, 0)),
+                life=0.4,
+                speed=dp(200),
+                direction=self.direction * -1
+            )
+            if self.parent:
+                self.parent.add_widget(p)
+
+            self._lastAnim = 0
+
+        self._lastAnim += dt
+
 
 class EnemyShip(Ship): #
     def __init__(self, **kwargs):
-        super().__init__(direction=DIR_DOWN, hp=1, **kwargs)
+        super().__init__(direction=DIR_DOWN, **kwargs)
 
-    def update(self, dt): #
-        super().update(dt) #виклик функції суперкласу
+    def update(self, dt):
+        super().update(dt)
 
-        self.y -= dp(3) #
+        self.y -= SHIP_SPEED_FORWARD * dt
 
-        if self._last_shot >= self.fire_rate: #
-            self.shot() #
+        if self._last_shot >= self.fire_rate:
+            self.shot()
+
+    def animation(self, dt):
+        if self._lastAnim >= self.anim_delay:
+            p = Particle(
+                source="assets/images/particle_real.png",  # particle_real.png particle_simple.png particle_solid.png
+                width=dp(50 + randint(0, 50)),
+                center_x=dp(self.center_x + randint(-15, 15)),
+                y=dp(self.center_y + randint(-5, 0)),
+                life=0.3,
+                speed=0,
+                direction=self.direction * -1,
+                opacity=1
+            )
+            if self.parent:
+                self.parent.add_widget(p)
+
+            self._lastAnim = 0
+
+        self._lastAnim += dt
 
 
 # Фон з прокруткою для створення паралакс-ефекту ###
@@ -134,6 +185,9 @@ class GameScreen(MDScreen):
 
         self.ids.back.add_widget(self.backBack) #
         self.ids.back.add_widget(self.backFront) #
+
+        # Частинки для ефектів
+        self.particles = []
 
         # Керування з клавіатури під час тестування з комп'ютера
         Window.bind(on_key_down=self._on_key_down)
@@ -173,15 +227,16 @@ class GameScreen(MDScreen):
                 self.game_over()
 
         # кулі
-        self.manage_bullets()
+        self.manage_bullets(dt)
 
         # Прокрутка фону
         self.backBack.move()#
         self.backFront.move()#
 
-    def manage_bullets(self):
+    def manage_bullets(self, dt):
         for bullet in self.bullets[:]:
-            bullet.y += BULLET_SPEED * bullet.direction
+            bullet.y += BULLET_SPEED * dt * bullet.direction
+
             # Перевірка колізії  #
             self.check_collisions(bullet)
             # Перевірка виходу за рамки вікна
